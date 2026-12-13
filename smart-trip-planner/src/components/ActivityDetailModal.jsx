@@ -1,12 +1,15 @@
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { validateActivity } from '../utils/validators'
+import useDialogAccessibility from '../hooks/useDialogAccessibility'
 
 export default function ActivityDetailModal({
   activity,
   onSave,
   onClose,
 }) {
+  const dialogRef = useRef(null)
+
   const [form, setForm] = useState(() => ({
     title: activity?.title || '',
     description: activity?.description || '',
@@ -18,12 +21,19 @@ export default function ActivityDetailModal({
 
   const [errors, setErrors] = useState({})
 
+  useDialogAccessibility(dialogRef, onClose)
+
   function handleChange(e) {
     const { name, value } = e.target
 
     setForm((current) => ({
       ...current,
       [name]: value,
+    }))
+
+    setErrors((current) => ({
+      ...current,
+      [name]: '',
     }))
   }
 
@@ -37,12 +47,18 @@ export default function ActivityDetailModal({
       return
     }
 
-    onSave(form)
+    onSave({
+      ...form,
+      duration: Number(form.duration),
+      cost: Number(form.cost),
+    })
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="activity-modal-title"
@@ -53,7 +69,11 @@ export default function ActivityDetailModal({
             {activity ? 'Edit Activity' : 'Add Activity'}
           </h2>
 
-          <button type="button" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+          >
             ✕
           </button>
         </div>
@@ -63,6 +83,7 @@ export default function ActivityDetailModal({
             <label htmlFor="activity-title" className="mb-1 block text-sm">
               Activity title
             </label>
+
             <input
               id="activity-title"
               name="title"
@@ -71,15 +92,22 @@ export default function ActivityDetailModal({
               className="w-full rounded-lg border border-stone-300 p-3"
               required
             />
+
             {errors.title && (
-              <p className="mt-1 text-sm text-red-600">{errors.title}</p>
+              <p role="alert" className="mt-1 text-sm text-red-600">
+                {errors.title}
+              </p>
             )}
           </div>
 
           <div>
-            <label htmlFor="activity-description" className="mb-1 block text-sm">
+            <label
+              htmlFor="activity-description"
+              className="mb-1 block text-sm"
+            >
               Description
             </label>
+
             <textarea
               id="activity-description"
               name="description"
@@ -88,15 +116,22 @@ export default function ActivityDetailModal({
               rows={3}
               className="w-full rounded-lg border border-stone-300 p-3"
             />
+
             {errors.description && (
-              <p className="mt-1 text-sm text-red-600">{errors.description}</p>
+              <p role="alert" className="mt-1 text-sm text-red-600">
+                {errors.description}
+              </p>
             )}
           </div>
 
           <div>
-            <label htmlFor="activity-category" className="mb-1 block text-sm">
+            <label
+              htmlFor="activity-category"
+              className="mb-1 block text-sm"
+            >
               Category
             </label>
+
             <select
               id="activity-category"
               name="category"
@@ -110,13 +145,23 @@ export default function ActivityDetailModal({
               <option value="Hotel">Hotel</option>
               <option value="Entertainment">Entertainment</option>
             </select>
+
+            {errors.category && (
+              <p role="alert" className="mt-1 text-sm text-red-600">
+                {errors.category}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="activity-duration" className="mb-1 block text-sm">
+              <label
+                htmlFor="activity-duration"
+                className="mb-1 block text-sm"
+              >
                 Duration (minutes)
               </label>
+
               <input
                 id="activity-duration"
                 name="duration"
@@ -127,15 +172,22 @@ export default function ActivityDetailModal({
                 className="w-full rounded-lg border border-stone-300 p-3"
                 required
               />
+
               {errors.duration && (
-                <p className="mt-1 text-sm text-red-600">{errors.duration}</p>
+                <p role="alert" className="mt-1 text-sm text-red-600">
+                  {errors.duration}
+                </p>
               )}
             </div>
 
             <div>
-              <label htmlFor="activity-cost" className="mb-1 block text-sm">
+              <label
+                htmlFor="activity-cost"
+                className="mb-1 block text-sm"
+              >
                 Estimated cost
               </label>
+
               <input
                 id="activity-cost"
                 name="cost"
@@ -146,8 +198,11 @@ export default function ActivityDetailModal({
                 className="w-full rounded-lg border border-stone-300 p-3"
                 required
               />
+
               {errors.cost && (
-                <p className="mt-1 text-sm text-red-600">{errors.cost}</p>
+                <p role="alert" className="mt-1 text-sm text-red-600">
+                  {errors.cost}
+                </p>
               )}
             </div>
           </div>
@@ -156,6 +211,7 @@ export default function ActivityDetailModal({
             <label htmlFor="activity-time" className="mb-1 block text-sm">
               Time
             </label>
+
             <input
               id="activity-time"
               name="time"

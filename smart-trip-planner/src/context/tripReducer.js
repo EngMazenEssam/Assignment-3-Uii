@@ -7,6 +7,7 @@ export const initialTripState = {
   budget: 12000,
   currency: 'EGP',
   days: [],
+  deletedActivityIds: [],
   past: [],
   future: [],
 }
@@ -60,21 +61,32 @@ export function tripReducer(state, action) {
       return {
         ...initialTripState,
         ...data,
-        days: (data.days || []).map((day) => ({
-          ...day,
-          id: day.id || createId(),
-          version: day.version || 1,
-          lastModifiedAt:
-            day.lastModifiedAt || new Date().toISOString(),
-          activities: (day.activities || []).map((activity) => ({
-            ...activity,
-            id: activity.id || createId(),
-            dayId: day.id,
-            version: activity.version || 1,
+
+        deletedActivityIds: [
+          ...new Set(data.deletedActivityIds || []),
+        ],
+
+        days: (data.days || []).map((day) => {
+          const dayId = day.id || createId()
+
+          return {
+            ...day,
+            id: dayId,
+            version: day.version || 1,
             lastModifiedAt:
-              activity.lastModifiedAt || new Date().toISOString(),
-          })),
-        })),
+              day.lastModifiedAt || new Date().toISOString(),
+
+            activities: (day.activities || []).map((activity) => ({
+              ...activity,
+              id: activity.id || createId(),
+              dayId,
+              version: activity.version || 1,
+              lastModifiedAt:
+                activity.lastModifiedAt || new Date().toISOString(),
+            })),
+          }
+        }),
+
         past: [],
         future: [],
       }
@@ -103,23 +115,30 @@ export function tripReducer(state, action) {
 
       if (!title.trim()) return state
 
-      return updateDay(state, dayId, { title: title.trim() })
+      return updateDay(state, dayId, {
+        title: title.trim(),
+      })
     }
 
     case 'ARCHIVE_DAY': {
       const { dayId } = action.payload
 
-      return updateDay(state, dayId, { archived: true })
+      return updateDay(state, dayId, {
+        archived: true,
+      })
     }
 
     case 'RESTORE_DAY': {
       const { dayId } = action.payload
 
-      return updateDay(state, dayId, { archived: false })
+      return updateDay(state, dayId, {
+        archived: false,
+      })
     }
 
     case 'ADD_ACTIVITY': {
       const { dayId, activity } = action.payload
+
       const day = state.days.find((item) => item.id === dayId)
 
       if (!day) return state
@@ -132,6 +151,7 @@ export function tripReducer(state, action) {
         duration: Number(activity.duration),
         cost: Number(activity.cost),
         category: activity.category,
+        time: activity.time || '',
         version: 1,
         lastModifiedAt: new Date().toISOString(),
       }
@@ -161,6 +181,8 @@ export function tripReducer(state, action) {
         return {
           ...activity,
           ...updates,
+          duration: Number(updates.duration ?? activity.duration),
+          cost: Number(updates.cost ?? activity.cost),
           version: (activity.version || 0) + 1,
           lastModifiedAt: new Date().toISOString(),
         }
@@ -176,18 +198,45 @@ export function tripReducer(state, action) {
 
       if (!day) return state
 
-      const activities = day.activities.filter(
-        (activity) => activity.id !== activityId,
+      const activityExists = day.activities.some(
+        (activity) => activity.id === activityId,
       )
 
-      if (activities.length === day.activities.length) return state
+      if (!activityExists) return state
 
-      return updateDayActivities(state, dayId, activities)
+      const days = state.days.map((item) => {
+        if (item.id !== dayId) return item
+
+        return {
+          ...item,
+          activities: item.activities.filter(
+            (activity) => activity.id !== activityId,
+          ),
+          version: (item.version || 0) + 1,
+          lastModifiedAt: new Date().toISOString(),
+        }
+      })
+
+      const deletedActivityIds = [
+        ...new Set([
+          ...(state.deletedActivityIds || []),
+          activityId,
+        ]),
+      ]
+
+      return saveHistory(state, {
+        days,
+        deletedActivityIds,
+      })
     }
 
     case 'MOVE_ACTIVITY': {
-      const { sourceDayId, targetDayId, activityId, targetIndex } =
-        action.payload
+      const {
+        sourceDayId,
+        targetDayId,
+        activityId,
+        targetIndex,
+      } = action.payload
 
       const sourceDay = state.days.find(
         (day) => day.id === sourceDayId,
@@ -219,11 +268,18 @@ export function tripReducer(state, action) {
         const index =
           targetIndex === undefined
             ? activities.length
-            : Math.max(0, Math.min(targetIndex, activities.length))
+            : Math.max(
+                0,
+                Math.min(targetIndex, activities.length),
+              )
 
         activities.splice(index, 0, updatedActivity)
 
-        return updateDayActivities(state, sourceDayId, activities)
+        return updateDayActivities(
+          state,
+          sourceDayId,
+          activities,
+        )
       }
 
       const targetActivities = [...targetDay.activities]
@@ -231,7 +287,10 @@ export function tripReducer(state, action) {
       const index =
         targetIndex === undefined
           ? targetActivities.length
-          : Math.max(0, Math.min(targetIndex, targetActivities.length))
+          : Math.max(
+              0,
+              Math.min(targetIndex, targetActivities.length),
+            )
 
       targetActivities.splice(index, 0, updatedActivity)
 

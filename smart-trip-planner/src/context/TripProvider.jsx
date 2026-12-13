@@ -10,7 +10,14 @@ import {
 
 import { initialTripState, tripReducer } from './tripReducer'
 import { TripContext } from './TripContext'
-import { loadTrip, saveTrip } from '../services/storage'
+
+import {
+  loadTrip,
+  saveTrip,
+  loadPendingActions,
+  savePendingActions,
+} from '../services/storage'
+
 import { getTrip, saveTripToServer } from '../services/api'
 import { trip, days } from '../mocks/demoData'
 
@@ -27,6 +34,7 @@ const defaultTrip = {
 function createSnapshot(state) {
   return {
     ...state,
+    deletedActivityIds: [...(state.deletedActivityIds || [])],
     days: state.days.map((day) => ({
       ...day,
       activities: day.activities.map((activity) => ({
@@ -61,7 +69,7 @@ export function TripProvider({ children }) {
   const lastServerTrip = useRef(null)
   const initialTrip = useRef(defaultTrip)
 
-  // Load local and server data.
+  // Load local data, pending actions, and server data.
   useEffect(() => {
     if (hydrated.current) return
 
@@ -69,6 +77,9 @@ export function TripProvider({ children }) {
 
     async function initialize() {
       const savedTrip = loadTrip()
+      const savedActions = loadPendingActions()
+
+      actionQueue.current = savedActions
 
       try {
         const serverData = await getTrip()
@@ -79,10 +90,20 @@ export function TripProvider({ children }) {
         // Continue with local data.
       }
 
-      const startingTrip =
+      let startingTrip =
         savedTrip || lastServerTrip.current || defaultTrip
 
+      // Replay pending actions if no saved local snapshot exists.
+      if (!savedTrip && savedActions.length > 0) {
+        for (const action of savedActions) {
+          startingTrip = tripReducer(startingTrip, action)
+        }
+
+        saveTrip(startingTrip)
+      }
+
       initialTrip.current = startingTrip
+      latestState.current = startingTrip
 
       reactDispatch({
         type: 'LOAD_TRIP',
@@ -90,7 +111,14 @@ export function TripProvider({ children }) {
       })
 
       setIsLoading(false)
-      setSyncStatus(navigator.onLine ? 'saved' : 'offline')
+
+      setSyncStatus(
+        navigator.onLine
+          ? savedActions.length > 0
+            ? 'syncing'
+            : 'saved'
+          : 'offline',
+      )
     }
 
     initialize()
@@ -132,7 +160,12 @@ export function TripProvider({ children }) {
         (action) => !sentActions.includes(action),
       )
 
-      setSyncStatus('saved')
+      savePendingActions(actionQueue.current)
+
+      setSyncStatus(
+        actionQueue.current.length > 0 ? 'syncing' : 'saved',
+      )
+
       shouldContinue = actionQueue.current.length > 0
     } catch (error) {
       if (!navigator.onLine) {
@@ -154,6 +187,8 @@ export function TripProvider({ children }) {
         // Reject the first failed action.
         actionQueue.current.shift()
 
+        savePendingActions(actionQueue.current)
+
         // Restore the last confirmed server state.
         let restoredTrip =
           lastServerTrip.current || initialTrip.current
@@ -169,6 +204,8 @@ export function TripProvider({ children }) {
           type: 'LOAD_TRIP',
           payload: restoredTrip,
         })
+
+        saveTrip(restoredTrip)
 
         paused.current = true
 
@@ -202,12 +239,14 @@ export function TripProvider({ children }) {
     flushQueueRef.current = flushQueue
   }, [flushQueue])
 
-  // Save locally and synchronize changes.
+  // Save local data and pending actions.
   useEffect(() => {
     if (isLoading) return
 
     latestState.current = state
+
     saveTrip(state)
+    savePendingActions(actionQueue.current)
 
     if (
       !actionQueue.current.length ||
@@ -278,6 +317,8 @@ export function TripProvider({ children }) {
         }
 
         actionQueue.current = laterActions
+        savePendingActions(actionQueue.current)
+
         serverVersion.current = conflict.serverVersion
         lastServerTrip.current = serverTrip
         latestState.current = restoredTrip
@@ -318,9 +359,13 @@ export function TripProvider({ children }) {
             (action) => !resolvingActions.includes(action),
           )
 
+          savePendingActions(actionQueue.current)
+
           setConflict(null)
           setSyncError('')
-          setSyncStatus('saved')
+          setSyncStatus(
+            actionQueue.current.length > 0 ? 'syncing' : 'saved',
+          )
 
           saveTrip(localTrip)
         } catch (error) {
@@ -345,6 +390,13 @@ export function TripProvider({ children }) {
           }
         } finally {
           syncing.current = false
+
+          if (
+            !conflict &&
+            actionQueue.current.length > 0
+          ) {
+            flushQueueRef.current?.()
+          }
         }
       }
     },
@@ -362,6 +414,7 @@ export function TripProvider({ children }) {
   const dispatch = useCallback((action) => {
     if (action.type !== 'LOAD_TRIP') {
       actionQueue.current.push(action)
+      savePendingActions(actionQueue.current)
     }
 
     reactDispatch(action)
