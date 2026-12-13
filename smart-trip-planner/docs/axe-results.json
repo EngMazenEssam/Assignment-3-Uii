@@ -1,0 +1,59 @@
+
+{
+  "tool": "axe-core",
+  "version": "4.14.1",
+  "viewport": {
+    "width": 1440,
+    "height": 1500
+  },
+  "summary": {
+    "statesAudited": 9,
+    "criticalViolations": 0,
+    "seriousViolations": 0,
+    "totalViolations": 0,
+    "incompleteChecks": 0,
+    "status": "PASS"
+  },
+  "results": [
+    {
+      "state": "Light Theme",
+      "rulesPassed": 40,
+      "violations": 0
+    },
+    {
+      "state": "Dark Theme",
+      "rulesPassed": 40,
+      "violations": 0
+    },
+    {
+      "state": "Activity Detail Dialog",
+      "rulesPassed": 19,
+      "violations": 0
+    },
+    {
+      "state": "Invalid Form Dialog",
+      "rulesPassed": 23,
+      "violations": 0
+    },
+    {
+      "state": "Confirm Dialog",
+      "rulesPassed": 17,
+      "violations": 0
+    },
+    {
+      "state": "Conflict Dialog",
+      "rulesPassed": 22,
+      "violations": 0
+    },
+    {
+      "state": "Filtered and Virtualized Views",
+      "runs": 3,
+      "rulesPassedPerRun": 42,
+      "violationsPerRun": 0
+    }
+  ],
+  "manualReview": {
+    "screenReaderSpeech": "Not verified",
+    "fullZoomAndNonTextContrast": "Partial"
+  }
+}
