@@ -8,9 +8,23 @@ function getTime(value) {
   return value ? new Date(value).getTime() : 0
 }
 
-// Merge days and activities using their modification timestamps.
+
 function mergeTrips(server, client) {
-  if (!server) return client
+  if (!server) {
+    return {
+      ...client,
+      deletedActivityIds: client.deletedActivityIds || [],
+    }
+  }
+
+  const deletedActivityIds = [
+    ...new Set([
+      ...(server.deletedActivityIds || []),
+      ...(client.deletedActivityIds || []),
+    ]),
+  ]
+
+  const deletedIds = new Set(deletedActivityIds)
 
   const serverDays = server.days || []
   const clientDays = client.days || []
@@ -36,7 +50,40 @@ function mergeTrips(server, client) {
     }
   }
 
-  // Collect activities from both versions.
+  const activityMap = new Map()
+
+  for (const day of [...serverDays, ...clientDays]) {
+    for (const activity of day.activities || []) {
+      if (deletedIds.has(activity.id)) continue
+
+      const oldActivity = activityMap.get(activity.id)
+
+      if (
+        !oldActivity ||
+        getTime(activity.lastModifiedAt) >
+          getTime(oldActivity.lastModifiedAt)
+      ) {
+        activityMap.set(activity.id, activity)
+      }
+    }
+  }
+
+  const mergedDays = [...dayMap.values()].map((day) => ({
+    ...day,
+    activities: [...activityMap.values()].filter(
+      (activity) => activity.dayId === day.id,
+    ),
+  }))
+
+  return {
+    ...server,
+    ...client,
+    days: mergedDays,
+    deletedActivityIds,
+  }
+}
+
+
   const activityMap = new Map()
 
   for (const day of [...serverDays, ...clientDays]) {
@@ -65,7 +112,7 @@ function mergeTrips(server, client) {
     ...client,
     days: mergedDays,
   }
-}
+
 
 function createConflictResponse() {
   return HttpResponse.json(
