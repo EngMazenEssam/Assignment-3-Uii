@@ -609,22 +609,6 @@ function AppContent() {
         </Suspense>
       )}
 
-
-      {conflict && (
-        <Suspense
-          fallback={
-            <div role="status" className="p-6 text-center">
-              Loading conflict resolver...
-            </div>
-          }
-        >
-          <ConflictModal
-            conflict={conflict}
-            onResolve={resolveConflict}
-          />
-        </Suspense>
-      )}
-
       <Toast
         message={toast}
         onClose={() => setToast('')}

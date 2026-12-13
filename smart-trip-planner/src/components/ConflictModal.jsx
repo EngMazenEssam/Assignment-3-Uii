@@ -334,7 +334,7 @@ function ConflictModal({ conflict, onResolve }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="conflict-title"
-        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-[#faf9f6] p-6 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-stone-50 p-6 shadow-2xl"
       >
         <div className="mb-6">
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-xl text-amber-700">
