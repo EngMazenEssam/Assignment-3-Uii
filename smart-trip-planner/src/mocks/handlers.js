@@ -8,7 +8,6 @@ function getTime(value) {
   return value ? new Date(value).getTime() : 0
 }
 
-
 function mergeTrips(server, client) {
   if (!server) {
     return {
@@ -83,37 +82,6 @@ function mergeTrips(server, client) {
   }
 }
 
-
-  const activityMap = new Map()
-
-  for (const day of [...serverDays, ...clientDays]) {
-    for (const activity of day.activities || []) {
-      const oldActivity = activityMap.get(activity.id)
-
-      if (
-        !oldActivity ||
-        getTime(activity.lastModifiedAt) >
-          getTime(oldActivity.lastModifiedAt)
-      ) {
-        activityMap.set(activity.id, activity)
-      }
-    }
-  }
-
-  const mergedDays = [...dayMap.values()].map((day) => ({
-    ...day,
-    activities: [...activityMap.values()].filter(
-      (activity) => activity.dayId === day.id,
-    ),
-  }))
-
-  return {
-    ...server,
-    ...client,
-    days: mergedDays,
-  }
-
-
 function createConflictResponse() {
   return HttpResponse.json(
     {
@@ -148,7 +116,6 @@ export const handlers = [
       )
     }
 
-    // Simulate a server failure.
     if (mockError === '500') {
       return HttpResponse.json(
         { message: 'Simulated server error' },
@@ -156,18 +123,15 @@ export const handlers = [
       )
     }
 
-    // Simulate a version conflict.
     if (mockError === '409') {
       serverVersion++
       return createConflictResponse()
     }
 
-    // Reject outdated versions.
     if (data.version !== serverVersion) {
       return createConflictResponse()
     }
 
-    // Apply Last-Write-Wins merging.
     serverTrip = mergeTrips(serverTrip, data.trip)
 
     serverVersion++
