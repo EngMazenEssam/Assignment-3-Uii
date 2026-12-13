@@ -1,6 +1,6 @@
 
 import { useState } from 'react'
-import ActivityCard from './ActivityCard'
+import VirtualizedActivityList from './VirtualizedActivityList'
 import {
   getDayTotals,
   formatDuration,
@@ -64,11 +64,10 @@ export default function DayColumn({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`flex min-w-[280px] flex-col rounded-2xl border p-4 transition ${
-        isDragOver
+      className={`flex min-w-[280px] flex-col rounded-2xl border p-4 transition ${isDragOver
           ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-300'
           : 'border-stone-200 bg-stone-50'
-      }`}
+        }`}
     >
       <div className="mb-4">
         <div className="flex items-center justify-between gap-2">
@@ -121,20 +120,15 @@ export default function DayColumn({
 
       <div className="flex flex-col gap-3">
         {day.activities.length > 0 ? (
-          day.activities.map((activity, index) => (
-            <ActivityCard
-              key={activity.id}
-              activity={activity}
-              dayId={day.id}
-              index={index}
-              availableDays={availableDays}
-              currency={currency}
-              canDrag={canDrag}
-              onEdit={() => onEditActivity(day.id, activity)}
-              onDelete={() => onDeleteActivity(day.id, activity)}
-              onMoveActivity={onMoveActivity}
-            />
-          ))
+          <VirtualizedActivityList
+            day={day}
+            availableDays={availableDays}
+            currency={currency}
+            canDrag={canDrag}
+            onEditActivity={onEditActivity}
+            onDeleteActivity={onDeleteActivity}
+            onMoveActivity={onMoveActivity}
+          />
         ) : (
           <p className="rounded-xl border border-dashed border-stone-300 p-5 text-center text-sm text-stone-400">
             No activities yet. Add your first activity.

@@ -1,19 +1,30 @@
 
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
   useState,
 } from 'react'
 
+import { createSeedTrip } from './utils/seedData'
 import Header from './components/Header'
 import Toolbar from './components/Toolbar'
 import ItineraryBoard from './components/ItineraryBoard'
-import ActivityDetailModal from './components/ActivityDetailModal'
 import InlineEditor from './components/InlineEditor'
 import ConfirmDialog from './components/ConfirmDialog'
-import ConflictModal from './components/ConflictModal'
 import Toast from './components/Toast'
+
+import ErrorBoundary from './components/ErrorBoundary'
+
+const ActivityDetailModal = lazy(
+  () => import('./components/ActivityDetailModal'),
+)
+
+const ConflictModal = lazy(
+  () => import('./components/ConflictModal'),
+)
 
 import { useTrip } from './context/TripContext'
 import { getTripTotals } from './utils/helpers'
@@ -46,7 +57,7 @@ function getPreference(key, fallback) {
   }
 }
 
-function App() {
+function AppContent() {
   const {
     state,
     dispatch,
@@ -274,6 +285,23 @@ function App() {
     setDayEditor(null)
   }
 
+  function handleSeedData() {
+    const confirmed = window.confirm(
+      'This will replace your current itinerary with 540 test activities. Continue?',
+    )
+
+    if (!confirmed) return
+
+    const seededTrip = createSeedTrip(state)
+
+    dispatch({
+      type: 'LOAD_TRIP',
+      payload: seededTrip,
+    })
+
+    setToast('540 test activities generated successfully')
+  }
+
   // Save or update an activity.
   function handleSaveActivity(form) {
     if (activityEditor.activity) {
@@ -414,19 +442,18 @@ function App() {
           aria-live="polite"
         >
           <span
-            className={`h-2.5 w-2.5 rounded-full ${
-              syncStatus === 'saved'
-                ? 'bg-green-500'
-                : syncStatus === 'syncing'
-                  ? 'bg-blue-500'
-                  : syncStatus === 'offline'
-                    ? 'bg-yellow-500'
-                    : syncStatus === 'error'
-                      ? 'bg-red-500'
-                      : syncStatus === 'conflict'
-                        ? 'bg-amber-500'
-                        : 'bg-stone-400'
-            }`}
+            className={`h-2.5 w-2.5 rounded-full ${syncStatus === 'saved'
+              ? 'bg-green-500'
+              : syncStatus === 'syncing'
+                ? 'bg-blue-500'
+                : syncStatus === 'offline'
+                  ? 'bg-yellow-500'
+                  : syncStatus === 'error'
+                    ? 'bg-red-500'
+                    : syncStatus === 'conflict'
+                      ? 'bg-amber-500'
+                      : 'bg-stone-400'
+              }`}
           />
 
           <span className="text-stone-600">
@@ -482,6 +509,18 @@ function App() {
           />
         </section>
 
+
+        {import.meta.env.DEV && (
+          <button
+            type="button"
+            onClick={handleSeedData}
+            className="mt-4 rounded-lg border border-amber-500 px-4 py-2 text-sm text-amber-800"
+          >
+            Generate 540 Test Activities
+          </button>
+        )}
+
+
         <section className="mt-8">
           <ItineraryBoard
             days={activeDays}
@@ -518,12 +557,20 @@ function App() {
       )}
 
       {activityEditor && (
-        <ActivityDetailModal
-          key={activityEditor.activity?.id || 'new-activity'}
-          activity={activityEditor.activity}
-          onSave={handleSaveActivity}
-          onClose={() => setActivityEditor(null)}
-        />
+        <Suspense
+          fallback={
+            <div role="status" className="p-6 text-center">
+              Loading activity editor...
+            </div>
+          }
+        >
+          <ActivityDetailModal
+            key={activityEditor.activity?.id || 'new-activity'}
+            activity={activityEditor.activity}
+            onSave={handleSaveActivity}
+            onClose={() => setActivityEditor(null)}
+          />
+        </Suspense>
       )}
 
       {confirmData && (
@@ -539,10 +586,34 @@ function App() {
       )}
 
       {conflict && (
-        <ConflictModal
-          conflict={conflict}
-          onResolve={resolveConflict}
-        />
+        <Suspense
+          fallback={
+            <div role="status" className="p-6 text-center">
+              Loading conflict resolver...
+            </div>
+          }
+        >
+          <ConflictModal
+            conflict={conflict}
+            onResolve={resolveConflict}
+          />
+        </Suspense>
+      )}
+
+
+      {conflict && (
+        <Suspense
+          fallback={
+            <div role="status" className="p-6 text-center">
+              Loading conflict resolver...
+            </div>
+          }
+        >
+          <ConflictModal
+            conflict={conflict}
+            onResolve={resolveConflict}
+          />
+        </Suspense>
       )}
 
       <Toast
@@ -553,4 +624,10 @@ function App() {
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppContent />
+    </ErrorBoundary>
+  )
+}
