@@ -263,7 +263,13 @@ export function tripReducer(state, action) {
     case 'SET_BUDGET': {
       const budget = Number(action.payload.budget)
 
-      if (!Number.isFinite(budget) || budget < 0) return state
+      if (!Number.isFinite(budget) || budget < 0) {
+        return state
+      }
+
+      if (budget === state.budget) {
+        return state
+      }
 
       return saveHistory(state, { budget })
     }

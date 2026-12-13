@@ -261,7 +261,15 @@ function AppContent() {
     }
   }, [handleUndo, handleRedo, handleQuickAdd])
 
-  // Save or rename a day.
+  function handleBudgetChange(budget) {
+    dispatch({
+      type: 'SET_BUDGET',
+      payload: { budget },
+    })
+
+    setToast('Trip budget updated successfully')
+  }
+
   function handleSaveDay(data) {
     if (dayEditor.mode === 'add') {
       dispatch({
@@ -433,6 +441,7 @@ function AppContent() {
           trip={trip}
           days={state.days}
           currency={currency}
+          onBudgetChange={handleBudgetChange}
         />
 
         {/* Sync Status */}
