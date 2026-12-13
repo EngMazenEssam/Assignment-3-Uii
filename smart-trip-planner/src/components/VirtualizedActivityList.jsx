@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import ActivityCard from './ActivityCard'
 
 const ROW_HEIGHT = 320
@@ -19,10 +19,6 @@ export default function VirtualizedActivityList({
 
   const activities = day.activities
   const isVirtualized = activities.length > 30
-
-  useEffect(() => {
-    setScrollTop(0)
-  }, [day.id])
 
   const startIndex = isVirtualized
     ? Math.max(
